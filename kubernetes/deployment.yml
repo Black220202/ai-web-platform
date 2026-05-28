@@ -1,0 +1,119 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aigenix-backend
+  labels:
+    app: aigenix
+    component: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: aigenix
+      component: backend
+  template:
+    metadata:
+      labels:
+        app: aigenix
+        component: backend
+    spec:
+      containers:
+        - name: backend
+          image: aigenix/backend:latest
+          ports:
+            - containerPort: 4000
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: aigenix-secrets
+                  key: database-url
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: aigenix-secrets
+                  key: openai-api-key
+            - name: REDIS_HOST
+              value: "aigenix-redis"
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 4000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 4000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aigenix-frontend
+  labels:
+    app: aigenix
+    component: frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: aigenix
+      component: frontend
+  template:
+    metadata:
+      labels:
+        app: aigenix
+        component: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: aigenix/frontend:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: NEXT_PUBLIC_BACKEND_URL
+              value: "http://aigenix-backend:4000"
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aigenix-backend
+spec:
+  selector:
+    app: aigenix
+    component: backend
+  ports:
+    - port: 4000
+      targetPort: 4000
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aigenix-frontend
+spec:
+  selector:
+    app: aigenix
+    component: frontend
+  ports:
+    - port: 3000
+      targetPort: 3000
+  type: LoadBalancer

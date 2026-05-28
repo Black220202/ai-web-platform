@@ -1,0 +1,297 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AgentRole {
+  PROJECT_MANAGER
+  UI_UX_DESIGNER
+  FRONTEND_DEVELOPER
+  BACKEND_DEVELOPER
+  FULLSTACK_DEVELOPER
+  TESTER
+  CRITIC_REVIEWER
+  DEVOPS_ENGINEER
+  SEO_SPECIALIST
+}
+
+enum AgentStatus {
+  IDLE
+  THINKING
+  WORKING
+  WAITING
+  REVIEWING
+  ERROR
+  COMPLETED
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  IN_REVIEW
+  APPROVED
+  BLOCKED
+  FAILED
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskPriority {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum ProjectStatus {
+  PLANNING
+  DESIGNING
+  DEVELOPING
+  TESTING
+  REVIEWING
+  DEPLOYING
+  COMPLETED
+  FAILED
+}
+
+enum MessageType {
+  TASK_ASSIGNMENT
+  TASK_UPDATE
+  TASK_COMPLETION
+  REVIEW_REQUEST
+  REVIEW_FEEDBACK
+  DESIGN_PROPOSAL
+  CODE_SUBMISSION
+  ERROR_REPORT
+  CONFLICT_DETECTED
+  CONFLICT_RESOLVED
+  DEPLOYMENT_STATUS
+  AGENT_STATUS_CHANGE
+  SYSTEM_NOTIFICATION
+  HUMAN_INTERVENTION
+  MEMORY_UPDATE
+  ITERATION_COMPLETE
+  QUALITY_CHECK
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  passwordHash  String?
+  authProvider  String    @default("email")
+  avatarUrl     String?
+  role          String    @default("user")
+  projects      Project[]
+  settings      UserSettings?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model UserSettings {
+  id            String  @id @default(cuid())
+  userId        String  @unique
+  user          User    @relation(fields: [userId], references: [id])
+  theme         String  @default("dark")
+  notifications Boolean @default(true)
+  apiKey        String?
+  preferences   Json?
+}
+
+model Project {
+  id                String                  @id @default(cuid())
+  name              String
+  description       String?
+  userRequirements  String?
+  status            ProjectStatus           @default(PLANNING)
+  techStack         String[]
+  currentIteration  Int                     @default(0)
+  maxIterations     Int                     @default(10)
+  qualityThreshold  Float                   @default(85.0)
+  currentQualityScore Float?
+  deploymentUrl     String?
+  repositoryUrl     String?
+  vectorMemoryId    String?
+  userId            String
+  user              User                    @relation(fields: [userId], references: [id])
+  tasks             Task[]
+  agents            ProjectAgent[]
+  iterations        IterationCycle[]
+  memories          MemoryEntry[]
+  conversations     AgentMessage[]
+  designSystem      DesignSystem?
+  deployments       Deployment[]
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+}
+
+model DesignSystem {
+  id              String      @id @default(cuid())
+  projectId       String      @unique
+  project         Project     @relation(fields: [projectId], references: [id])
+  primaryColor    String      @default("#6366f1")
+  secondaryColor  String      @default("#8b5cf6")
+  accentColor     String      @default("#06b6d4")
+  backgroundColor String      @default("#0a0a1a")
+  textColor       String      @default("#f8fafc")
+  fontFamily      String      @default("Inter")
+  headingFont     String      @default("Inter")
+  borderRadius    String      @default("12px")
+  spacingScale    String      @default("4px")
+  designStyle     String      @default("glassmorphism")
+  glassEffect     Boolean     @default(true)
+  animations      Boolean     @default(true)
+  darkMode        Boolean     @default(true)
+  customCSS       String?
+}
+
+model Agent {
+  id            String          @id @default(cuid())
+  name          String
+  role          AgentRole
+  status        AgentStatus     @default(IDLE)
+  capabilities  String[]
+  currentTaskId String?
+  modelProvider String          @default("openai")
+  modelName     String          @default("gpt-4")
+  apiKey        String?
+  config        Json?
+  projects      ProjectAgent[]
+  tasks         Task[]
+  memories      MemoryEntry[]
+  messagesSent  AgentMessage[]  @relation("sentMessages")
+  messagesRecv  AgentMessage[]  @relation("receivedMessages")
+  performance   AgentPerformance?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model AgentPerformance {
+  id                   String  @id @default(cuid())
+  agentId              String  @unique
+  agent                Agent   @relation(fields: [agentId], references: [id])
+  tasksCompleted       Int     @default(0)
+  tasksFailed          Int     @default(0)
+  averageCompletionTime Float  @default(0)
+  qualityScore         Float   @default(0)
+  iterationEfficiency  Float   @default(0)
+  totalTokensUsed      Int     @default(0)
+  totalCost            Float   @default(0)
+}
+
+model ProjectAgent {
+  id        String   @id @default(cuid())
+  projectId String
+  agentId   String
+  project   Project  @relation(fields: [projectId], references: [id])
+  agent     Agent    @relation(fields: [agentId], references: [id])
+  joinedAt  DateTime @default(now())
+  isActive  Boolean  @default(true)
+
+  @@unique([projectId, agentId])
+}
+
+model Task {
+  id                 String       @id @default(cuid())
+  projectId          String
+  project            Project      @relation(fields: [projectId], references: [id])
+  title              String
+  description        String?
+  status             TaskStatus   @default(PENDING)
+  priority           TaskPriority @default(MEDIUM)
+  assignedAgentId    String?
+  assignedAgent      Agent?       @relation(fields: [assignedAgentId], references: [id])
+  dependencies       String[]
+  parentTaskId       String?
+  subtasks           String[]
+  acceptanceCriteria String[]
+  estimatedHours     Float        @default(1.0)
+  actualHours        Float        @default(0)
+  iteration          Int          @default(0)
+  qualityScore       Float?
+  feedback           String[]
+  order              Int          @default(0)
+  startedAt          DateTime?
+  completedAt        DateTime?
+  artifacts          Artifact[]
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+}
+
+model Artifact {
+  id        String   @id @default(cuid())
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id])
+  type      String
+  name      String
+  path      String?
+  content   String?
+  metadata  Json?
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+}
+
+model AgentMessage {
+  id        String      @id @default(cuid())
+  fromId    String
+  from      Agent       @relation("sentMessages", fields: [fromId], references: [id])
+  toIds     String[]
+  type      MessageType
+  content   String
+  metadata  Json?
+  projectId String
+  project   Project     @relation(fields: [projectId], references: [id])
+  taskId    String?
+  read      Boolean     @default(false)
+  timestamp DateTime    @default(now())
+}
+
+model IterationCycle {
+  id              String       @id @default(cuid())
+  projectId       String
+  project         Project      @relation(fields: [projectId], references: [id])
+  iterationNumber Int
+  tasks           String[]
+  startTime       DateTime     @default(now())
+  endTime         DateTime?
+  qualityScore    Float?
+  improvements    String[]
+  feedback        String[]
+  status          String       @default("active")
+}
+
+model MemoryEntry {
+  id         String   @id @default(cuid())
+  agentId    String?
+  agent      Agent?   @relation(fields: [agentId], references: [id])
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id])
+  type       String
+  scope      String
+  content    String
+  embedding  Float[]
+  metadata   Json?
+  ttl        Int?
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime?
+}
+
+model Deployment {
+  id            String   @id @default(cuid())
+  projectId     String
+  project       Project  @relation(fields: [projectId], references: [id])
+  platform      String
+  url           String?
+  environment   String   @default("development")
+  status        String   @default("pending")
+  version       String?
+  buildLogs     String?
+  commitHash    String?
+  triggeredBy   String?
+  deployedAt    DateTime?
+  createdAt     DateTime @default(now())
+}

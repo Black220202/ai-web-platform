@@ -1,0 +1,43 @@
+{
+  "name": "ai-web-platform",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:core\"",
+    "dev:frontend": "npm run dev -w packages/frontend",
+    "dev:backend": "npm run dev -w packages/backend",
+    "dev:core": "npm run dev -w packages/core",
+    "build": "npm run build -w packages/shared && npm run build -w packages/core && npm run build -w packages/agents && npm run build -w packages/backend && npm run build -w packages/frontend",
+    "build:core": "npm run build -w packages/core",
+    "build:agents": "npm run build -w packages/agents",
+    "start": "npm run start -w packages/backend",
+    "lint": "eslint packages/*/src --ext .ts,.tsx",
+    "test": "jest",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "ts-node prisma/seed.ts",
+    "docker:build": "docker-compose -f docker/docker-compose.yml build",
+    "docker:up": "docker-compose -f docker/docker-compose.yml up -d",
+    "docker:down": "docker-compose -f docker/docker-compose.yml down",
+    "ci:test": "npm run lint && npm run build && npm run test",
+    "clean": "rm -rf node_modules packages/*/node_modules packages/*/dist"
+  },
+  "dependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "eslint": "^8.56.0",
+    "@typescript-eslint/eslint-plugin": "^6.19.0",
+    "@typescript-eslint/parser": "^6.19.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.1",
+    "@types/jest": "^29.5.11",
+    "prisma": "^5.8.1",
+    "ts-node": "^10.9.2"
+  }
+}

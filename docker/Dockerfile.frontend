@@ -1,0 +1,33 @@
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+COPY package.json tsconfig.json next.config.js ./
+COPY packages/shared/package.json packages/shared/
+COPY packages/frontend/package.json packages/frontend/
+COPY packages/core/package.json packages/core/
+
+RUN npm install
+
+COPY packages/shared/ packages/shared/
+COPY packages/core/ packages/core/
+COPY packages/frontend/ packages/frontend/
+
+RUN npm run build
+
+FROM node:20-alpine AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+COPY --from=builder /app/packages/frontend/.next ./packages/frontend/.next
+COPY --from=builder /app/packages/frontend/public ./packages/frontend/public
+COPY --from=builder /app/packages/frontend/package.json ./packages/frontend/
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/packages/frontend/next.config.js ./
+
+EXPOSE 3000
+
+CMD ["npx", "--prefix", "packages/frontend", "next", "start"]

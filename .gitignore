@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.next/
+.env
+.env.local
+*.log
+.DS_Store
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Database
+prisma/*.db
+prisma/*.db-journal
+
+# Docker
+docker-data/
+
+# Build
+packages/*/dist/
+packages/*/.next/
